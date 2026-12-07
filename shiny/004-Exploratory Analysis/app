@@ -1,0 +1,39 @@
+library(shiny)
+library(bslib) #https://rstudio.github.io/bslib/#
+library(ggplot2)
+
+ui <- page_sidebar(
+  title = "Exploratory Data Analysis",
+  sidebar = sidebar(
+    selectInput("x_var", "X-Axis Variable:", choices = names(mtcars), selected = "wt"),
+    selectInput("y_var", "Y-Axis Variable:", choices = names(mtcars), selected = "mpg"),
+    checkboxInput("show_trend", "Add Linear Trendline", value = TRUE)
+  ),
+  layout_columns(
+    card(card_header("Scatter Analysis"), plotOutput("scatter_plot")),
+    card(card_header("Summary Statistics"), tableOutput("summary_table"))
+  )
+)
+
+server <- function(input, output, session) {
+  output$scatter_plot <- renderPlot({
+    p <- ggplot(mtcars, aes(x = .data[[input$x_var]], y = .data[[input$y_var]])) +
+      geom_point(size = 3, color = "#2c3e50") +
+      theme_minimal()
+    
+    if (input$show_trend) {
+      p <- p + geom_smooth(method = "lm", se = TRUE, color = "#e74c3c")
+    }
+    p
+  })
+  
+  output$summary_table <- renderTable({
+    data.frame(
+      Variable = c(input$x_var, input$y_var),
+      Mean = c(mean(mtcars[[input$x_var]]), mean(mtcars[[input$y_var]])),
+      SD = c(sd(mtcars[[input$x_var]]), sd(mtcars[[input$y_var]]))
+    )
+  })
+}
+
+shinyApp(ui, server)
